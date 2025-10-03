@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration debug="true">
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
+    <include resource="org/springframework/boot/logging/logback/file-appender.xml" />
+
+    <property name="METRICS_LOG_PATTERN" value="${METRICS_LOG_PATTERN:-%d{yyyy-MM-dd HH:mm:ss.SSS} - %msg%n}"/>
+
+    <property name="CONFIG_LOG_FILE" value="${logging.file.config:-${LOG_PATH:-logs}/${spring.application.name}-config.log}"/>
+    <appender name="CONFIG_FILE" class="ch.qos.logback.core.FileAppender">
+        <file>${CONFIG_LOG_FILE}</file>
+        <encoder>
+            <pattern>%msg%n</pattern>
+            <charset>${FILE_LOG_CHARSET}</charset>
+        </encoder>
+    </appender>
+
+    <property name="METRICS_LOG_FILE" value="${logging.file.metrics:-${LOG_PATH:-logs}/${spring.application.name}-metrics.log}"/>
+    <appender name="METRICS_FILE" class="ch.qos.logback.core.FileAppender">
+        <file>${METRICS_LOG_FILE}</file>
+        <encoder>
+            <pattern>${FILE_LOG_PATTERN}</pattern>
+            <charset>${FILE_LOG_CHARSET}</charset>
+        </encoder>
+    </appender>
+
+    <property name="METRICS_TOTAL_LOG_FILE" value="${logging.file.metrics:-${LOG_PATH:-logs}/${spring.application.name}-metrics-summary.log}"/>
+    <appender name="METRICS_TOTAL_FILE" class="ch.qos.logback.core.FileAppender">
+        <file>${METRICS_TOTAL_LOG_FILE}</file>
+        <encoder>
+            <pattern>${METRICS_LOG_PATTERN}</pattern>
+            <charset>${FILE_LOG_CHARSET}</charset>
+        </encoder>
+    </appender>
+
+    <logger name="simple-metrics-reporter" level="DEBUG" additivity="false">
+        <appender-ref ref="METRICS_TOTAL_FILE"/>
+    </logger>
+
+    <logger name="redis.clients.jedis.test.metrics.ExtendedLoggingMeterRegistry" level="DEBUG" additivity="false">
+        <appender-ref ref="METRICS_FILE"/>
+        <appender-ref ref="CONSOLE"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE" />
+        <appender-ref ref="FILE" />
+    </root>
+</configuration>

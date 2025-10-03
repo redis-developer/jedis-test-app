@@ -1,0 +1,44 @@
+runner:
+  redis:
+    clientName: "jedis-test-app"
+    endpoints:
+      - redis://localhost:6379/0
+    #username: "default"
+    #password: "foobared"
+    verifyPeer: false
+
+  test:
+    mode: standalone  # Only standalone is supported for Jedis
+    clients: 1 # Number of client instances
+    connectionsPerClient: 100  # Number of connections per client
+    threadsPerConnection: 1  # Number of threads sharing same connection
+    workload:
+      type: redis_commands
+      maxDuration: PT1M   # Max duration in seconds per workload
+      options: # Options specific per workload. See below for example configuration of get_set_async workload
+        valueSize: 100        # 100 characters
+        iterationCount: 1000  # How many iterations to run of the workload before finishing
+        #delayAfterIteration: PT0S # 0s  Delay after each iteration
+        #delayAfterWorkload: PT1S   # 0s  Delay after each workload
+        #elementsCount: 1     # 1 elements per operation E.g how many elements to push with a `lpush`
+        #keyGenerationStrategy: RANDOM  # RANDOM Options: RANDOM, SEQUENTIAL;
+        #keyPattern: "key-%d"   # key-%d Key pattern to use for key generation
+        keyRangeMin: 0         # 0 Minimum key range
+        keyRangeMax: 1000     # 10000 Maximum key range
+
+
+  clientOptions: # Jedis connection-level options applied via JedisPooled.builder()
+    timeoutOptions:
+      fixedTimeout: PT2S           # Socket/read timeout
+      #blockingSocketTimeout: PT5S  # Timeout for blocking operations
+    socketOptions:
+      connectTimeout: PT2S         # TCP connect timeout
+    pool:
+      # poolSize is controlled by test.connectionsPerClient
+      maxIdle: 100 # Defaults to poolSize
+      minIdle: 1
+      maxWait: PT3S
+      blockWhenExhausted: true
+      testWhileIdle: true
+      timeBetweenEvictionRuns: PT10S
+    # SSL/TLS is controlled by runner.redis.endpoints and runner.redis.verifyPeer
