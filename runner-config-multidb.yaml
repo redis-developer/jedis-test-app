@@ -1,0 +1,75 @@
+runner:
+  redis:
+    clientName: "jedis-test-app-multidb"
+    #username: "default"
+    #password: "foobared"
+    verifyPeer: false
+
+  test:
+    mode: multidb  # Multi-database mode with failover support
+    clients: 1 # Number of client instances
+    connectionsPerClient: 100  # Number of connections per client (used as default pool size)
+    threadsPerConnection: 1  # Number of threads sharing same connection
+    workload:
+      type: redis_commands
+      maxDuration: PT10S
+      options:
+        valueSize: 100        # 100 characters
+        iterationCount: 10000  # How many iterations to run of the workload before finishing
+        keyRangeMin: 0         # 0 Minimum key range
+        keyRangeMax: 1000     # 10000 Maximum key range
+
+  clientOptions: # Jedis connection-level options
+    timeoutOptions:
+      fixedTimeout: PT2S           # Socket/read timeout
+    socketOptions:
+      connectTimeout: PT2S         # TCP connect timeout
+    pool:
+      maxIdle: 100
+      minIdle: 1
+      maxWait: PT3S
+      blockWhenExhausted: true
+      testWhileIdle: true
+      timeBetweenEvictionRuns: PT10S
+
+  # Multi-database configuration for failover support
+  # NOTE: For testing with a single Redis instance, we use 127.0.0.1 and localhost
+  # as different endpoints (they resolve to the same server but are treated as different by Jedis)
+  # In production, you would use different Redis servers (e.g., different hosts or ports)
+  # Connection pool settings are taken from clientOptions.pool section (shared across all databases)
+  multiDbConfig:
+    databases:
+      # Primary database (higher weight = higher priority)
+      - endpoint: redis://localhost:6379/0
+        weight: 1.0
+        healthCheckEnabled: true
+        healthCheckType: ping  # Options: ping, lagaware
+
+      # Secondary database (lower weight = lower priority, used for failover)
+      # Using 127.0.0.1 instead of localhost to create a different endpoint identifier
+      - endpoint: redis://127.0.0.1:6379/0
+        weight: 0.5
+        healthCheckEnabled: true
+        healthCheckType: ping
+
+    # Circuit breaker configuration for failure detection
+    failureDetector:
+      slidingWindowSize: 1000        # Sliding window size in number of calls
+      thresholdMinNumberOfFailures: 500  # Minimum number of failures before circuit breaker is tripped
+      failureRateThreshold: 50.0     # Percentage of failures to trigger circuit breaker
+
+    # Retry configuration
+    commandRetry:
+      maxAttempts: 3                 # Maximum number of retry attempts (including the initial call)
+      waitDuration: 500              # Number of milliseconds to wait between retry attempts
+      exponentialBackoffMultiplier: 2 # Exponential backoff factor
+
+    # Failback configuration
+    failbackSupported: true          # Enable automatic failback
+    failbackCheckInterval: 1000      # Check every second for unhealthy database recovery
+    gracePeriod: 2000                # Keep database disabled for 2 seconds after it becomes unhealthy
+
+    # Failover behavior
+    fastFailover: true               # Force closing connections to unhealthy database on failover
+    retryOnFailover: false           # Do not retry failed commands during failover
+

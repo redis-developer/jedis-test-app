@@ -29,8 +29,12 @@ public class JedisWorkloadRunner {
                 runner = new StandaloneJedisWorkloadRunner(config, metricsReporter);
                 log.info("Running standalone workload (Jedis/UnifiedJedis)");
             }
-            default -> throw new IllegalArgumentException("Unsupported mode for Jedis app: " + config.getTest().getMode()
-                    + ". Only STANDALONE is supported for Jedis right now.");
+            case "MULTIDB" -> {
+                runner = new MultiDbJedisWorkloadRunner(config, metricsReporter);
+                log.info("Running multi-database workload with failover support (MultiDbClient)");
+            }
+            default -> throw new IllegalArgumentException(
+                    "Unsupported mode for Jedis app: " + config.getTest().getMode() + ". Supported modes: STANDALONE, MULTIDB");
         }
         runner.run();
     }

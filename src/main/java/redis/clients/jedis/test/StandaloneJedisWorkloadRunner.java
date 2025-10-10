@@ -79,6 +79,8 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
             CompletableFuture<Void> all = executeWorkloads(clients);
             all.whenComplete((v, t) -> metricsReporter.recordEndTime())
                     .thenRun(() -> log.info("All Jedis tasks completed. Exiting..."));
+            // Wait for all workloads to complete
+            all.join();
         } finally {
             executor.shutdown();
         }
