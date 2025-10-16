@@ -26,6 +26,8 @@ public class WorkloadRunnerConfig {
 
     private MultiDbConfigOptions multiDbConfig;
 
+    private SslConfig ssl;
+
     public RedisConfig getRedis() {
         return redis;
     }
@@ -66,10 +68,18 @@ public class WorkloadRunnerConfig {
         this.multiDbConfig = multiDbConfig;
     }
 
+    public SslConfig getSsl() {
+        return ssl;
+    }
+
+    public void setSsl(SslConfig ssl) {
+        this.ssl = ssl;
+    }
+
     @Override
     public String toString() {
         return "WorkloadRunnerConfig{" + "redis=" + redis + ", test=" + test + ", clientOptions=" + clientOptions
-                + ", clusterClientOptions=" + clusterClientOptions + ", multiDbConfig=" + multiDbConfig + '}';
+                + ", clusterClientOptions=" + clusterClientOptions + ", multiDbConfig=" + multiDbConfig + ", ssl=" + ssl + '}';
     }
 
     public static class RedisConfig {
@@ -966,19 +976,17 @@ public class WorkloadRunnerConfig {
 
         public static class HealthCheckConfigOptions {
 
-            private Integer interval;
+            private Duration interval;
 
-            private Integer timeout;
+            private Duration timeout;
 
             private Integer numProbes;
 
             private String policy;
 
-            private Integer delayInBetweenProbes;
+            private Duration delayInBetweenProbes;
 
             // LagAware specific options
-            private Boolean extendedCheckEnabled;
-
             private Long maxLag;
 
             private String restEndpoint;
@@ -987,19 +995,19 @@ public class WorkloadRunnerConfig {
 
             private String restPassword;
 
-            public Integer getInterval() {
+            public Duration getInterval() {
                 return interval;
             }
 
-            public void setInterval(Integer interval) {
+            public void setInterval(Duration interval) {
                 this.interval = interval;
             }
 
-            public Integer getTimeout() {
+            public Duration getTimeout() {
                 return timeout;
             }
 
-            public void setTimeout(Integer timeout) {
+            public void setTimeout(Duration timeout) {
                 this.timeout = timeout;
             }
 
@@ -1019,20 +1027,12 @@ public class WorkloadRunnerConfig {
                 this.policy = policy;
             }
 
-            public Integer getDelayInBetweenProbes() {
+            public Duration getDelayInBetweenProbes() {
                 return delayInBetweenProbes;
             }
 
-            public void setDelayInBetweenProbes(Integer delayInBetweenProbes) {
+            public void setDelayInBetweenProbes(Duration delayInBetweenProbes) {
                 this.delayInBetweenProbes = delayInBetweenProbes;
-            }
-
-            public Boolean getExtendedCheckEnabled() {
-                return extendedCheckEnabled;
-            }
-
-            public void setExtendedCheckEnabled(Boolean extendedCheckEnabled) {
-                this.extendedCheckEnabled = extendedCheckEnabled;
             }
 
             public Long getMaxLag() {
@@ -1071,10 +1071,54 @@ public class WorkloadRunnerConfig {
             public String toString() {
                 return "HealthCheckConfigOptions{" + "interval=" + interval + ", timeout=" + timeout + ", numProbes="
                         + numProbes + ", policy='" + policy + '\'' + ", delayInBetweenProbes=" + delayInBetweenProbes
-                        + ", extendedCheckEnabled=" + extendedCheckEnabled + ", maxLag=" + maxLag + ", restEndpoint='"
-                        + restEndpoint + '\'' + ", restUsername='" + restUsername + '\'' + '}';
+                        + ", maxLag=" + maxLag + ", restEndpoint='" + restEndpoint + '\'' + ", restUsername='" + restUsername
+                        + '\'' + '}';
             }
 
+        }
+
+    }
+
+    /**
+     * SSL/TLS configuration for secure connections
+     */
+    public static class SslConfig {
+
+        private String truststorePath;
+
+        private String truststorePassword;
+
+        private String truststoreType = "JKS";
+
+        public String getTruststorePath() {
+            return truststorePath;
+        }
+
+        public void setTruststorePath(String truststorePath) {
+            this.truststorePath = truststorePath;
+        }
+
+        public String getTruststorePassword() {
+            return truststorePassword;
+        }
+
+        public void setTruststorePassword(String truststorePassword) {
+            this.truststorePassword = truststorePassword;
+        }
+
+        public String getTruststoreType() {
+            return truststoreType;
+        }
+
+        public void setTruststoreType(String truststoreType) {
+            this.truststoreType = truststoreType;
+        }
+
+        @Override
+        public String toString() {
+            return "SslConfig{" + "truststorePath='" + truststorePath + '\'' + ", truststorePassword='"
+                    + Optional.ofNullable(truststorePassword).map(p -> "*".repeat(p.length())).orElse("") + '\''
+                    + ", truststoreType='" + truststoreType + '\'' + '}';
         }
 
     }

@@ -14,8 +14,11 @@ import redis.clients.jedis.test.workloads.JedisRedisCommandsWorkload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import redis.clients.jedis.*;
+import redis.clients.jedis.mcf.LagAwareStrategy;
 import redis.clients.jedis.util.JedisURIHelper;
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
+
+import java.util.function.Supplier;
 
 import javax.net.ssl.SSLParameters;
 import java.net.URI;
@@ -272,10 +275,109 @@ public class MultiDbJedisWorkloadRunner implements JedisRunner {
         }
 
         // Health check strategy (ping or lagaware)
-        // Note: For now, we'll use the default ping strategy unless lagaware is explicitly configured
-        // Full lagaware implementation would require additional REST API configuration
+        String healthCheckType = dbOpts.getHealthCheckType();
+        if ("lagaware".equalsIgnoreCase(healthCheckType)) {
+            log.info("Configuring LagAware health check strategy for {}", dbOpts.getEndpoint());
+            MultiDbConfig.StrategySupplier lagAwareStrategy = createLagAwareStrategy(dbOpts, hostAndPort);
+            if (lagAwareStrategy != null) {
+                dbBuilder.healthCheckStrategySupplier(lagAwareStrategy);
+                log.info("LagAware health check strategy configured successfully");
+            } else {
+                log.warn("Failed to configure LagAware strategy, falling back to default ping strategy");
+            }
+        } else if ("ping".equalsIgnoreCase(healthCheckType)) {
+            log.info("Using default ping health check strategy for {}", dbOpts.getEndpoint());
+            // Default ping strategy is used automatically, no need to configure
+        } else if (healthCheckType != null) {
+            log.warn("Unknown health check type '{}', using default ping strategy", healthCheckType);
+        }
 
         return dbBuilder.build();
+    }
+
+    /**
+     * Create LagAware health check strategy for Redis Enterprise Active-Active deployments.
+     *
+     * This strategy uses the Redis Enterprise REST API to monitor replication lag and determine database health based on lag
+     * thresholds.
+     */
+    private MultiDbConfig.StrategySupplier createLagAwareStrategy(DatabaseConfigOptions dbOpts, HostAndPort dbHostPort) {
+        try {
+            // Get lagaware configuration from database options or health check config
+            HealthCheckConfigOptions healthCheckConfig = dbOpts.getHealthCheckConfig();
+
+            String restEndpoint = null;
+            String restUsername = null;
+            String restPassword = null;
+
+            if (healthCheckConfig != null) {
+                if (healthCheckConfig.getRestEndpoint() != null) {
+                    restEndpoint = healthCheckConfig.getRestEndpoint();
+                }
+                if (healthCheckConfig.getRestUsername() != null) {
+                    restUsername = healthCheckConfig.getRestUsername();
+                }
+                if (healthCheckConfig.getRestPassword() != null) {
+                    restPassword = healthCheckConfig.getRestPassword();
+                }
+            }
+
+            // Validate required configuration
+            if (restEndpoint == null || restEndpoint.isBlank()) {
+                log.error("LagAware strategy requires restEndpoint to be configured");
+                return null;
+            }
+
+            if (restUsername == null || restPassword == null) {
+                log.warn("LagAware strategy: REST API credentials not provided, authentication may fail");
+            }
+
+            // Parse REST endpoint to get host and port
+            URI restUri = URI.create(restEndpoint);
+            HostAndPort restHostPort = new HostAndPort(restUri.getHost(), restUri.getPort() > 0 ? restUri.getPort() : 9443);
+
+            log.info("LagAware strategy configuration: restEndpoint={}", restEndpoint);
+
+            // Create credentials supplier
+            final String finalUsername = restUsername;
+            final String finalPassword = restPassword;
+            Supplier<RedisCredentials> credentialsSupplier = () -> new DefaultRedisCredentials(finalUsername, finalPassword);
+
+            // Build LagAware configuration
+            var lagConfigBuilder = LagAwareStrategy.Config.builder(restHostPort, credentialsSupplier);
+
+            // Apply health check configuration options
+            if (healthCheckConfig.getInterval() != null) {
+                lagConfigBuilder.interval(Math.toIntExact(healthCheckConfig.getInterval().toMillis()));
+                log.debug("LagAware: interval={}", healthCheckConfig.getInterval());
+            }
+            if (healthCheckConfig.getTimeout() != null) {
+                lagConfigBuilder.timeout(Math.toIntExact(healthCheckConfig.getTimeout().toMillis()));
+                log.debug("LagAware: timeout={}", healthCheckConfig.getTimeout());
+            }
+            if (healthCheckConfig.getNumProbes() != null) {
+                lagConfigBuilder.numProbes(healthCheckConfig.getNumProbes());
+                log.debug("LagAware: numProbes={}", healthCheckConfig.getNumProbes());
+            }
+            if (healthCheckConfig.getDelayInBetweenProbes() != null) {
+                lagConfigBuilder.delayInBetweenProbes(Math.toIntExact(healthCheckConfig.getDelayInBetweenProbes().toMillis()));
+                log.debug("LagAware: delayInBetweenProbes={}", healthCheckConfig.getDelayInBetweenProbes());
+
+            }
+
+            // Configure SSL options for REST API calls
+            // Note: JVM-wide truststore is configured by SslConfigurationInitializer at application startup
+            lagConfigBuilder.sslOptions(SslOptions.builder().sslVerifyMode(SslVerifyMode.CA).build());
+
+            LagAwareStrategy.Config lagConfig = lagConfigBuilder.build();
+
+            // Return strategy supplier
+            return (hostAndPort, jedisClientConfig) -> new LagAwareStrategy(lagConfig);
+
+        } catch (Exception e) {
+            log.error("Failed to create LagAware health check strategy", e);
+            return null;
+        }
     }
 
     private GenericObjectPoolConfig<Connection> buildPoolConfig(PoolOptionsConfig pc, WorkloadRunnerConfig c) {
