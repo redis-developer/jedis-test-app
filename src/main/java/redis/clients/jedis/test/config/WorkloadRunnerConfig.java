@@ -24,6 +24,10 @@ public class WorkloadRunnerConfig {
 
     private ClusterClientOptionsConfig clusterClientOptions;
 
+    private MultiDbConfigOptions multiDbConfig;
+
+    private SslConfig ssl;
+
     public RedisConfig getRedis() {
         return redis;
     }
@@ -56,10 +60,26 @@ public class WorkloadRunnerConfig {
         this.clusterClientOptions = clusterClientOptions;
     }
 
+    public MultiDbConfigOptions getMultiDbConfig() {
+        return multiDbConfig;
+    }
+
+    public void setMultiDbConfig(MultiDbConfigOptions multiDbConfig) {
+        this.multiDbConfig = multiDbConfig;
+    }
+
+    public SslConfig getSsl() {
+        return ssl;
+    }
+
+    public void setSsl(SslConfig ssl) {
+        this.ssl = ssl;
+    }
+
     @Override
     public String toString() {
         return "WorkloadRunnerConfig{" + "redis=" + redis + ", test=" + test + ", clientOptions=" + clientOptions
-                + ", clusterClientOptions=" + clusterClientOptions + '}';
+                + ", clusterClientOptions=" + clusterClientOptions + ", multiDbConfig=" + multiDbConfig + ", ssl=" + ssl + '}';
     }
 
     public static class RedisConfig {
@@ -117,9 +137,8 @@ public class WorkloadRunnerConfig {
         @Override
         public String toString() {
             return "RedisConfig{username='" + username + '\'' + ", password='"
-                    + Optional.ofNullable(password).map(p -> "*".repeat(p.length())).orElse("") + '\''
-                    + ", verifyPeer=" + verifyPeer + ", clientName='" + clientName + '\''
-                    + ", endpoints=" + endpoints + '}';
+                    + Optional.ofNullable(password).map(p -> "*".repeat(p.length())).orElse("") + '\'' + ", verifyPeer="
+                    + verifyPeer + ", clientName='" + clientName + '\'' + ", endpoints=" + endpoints + '}';
         }
 
     }
@@ -716,6 +735,390 @@ public class WorkloadRunnerConfig {
 
         public void setMovingEndpointAddressType(String movingEndpointAddressType) {
             this.movingEndpointAddressType = movingEndpointAddressType;
+        }
+
+    }
+
+    /**
+     * Configuration for multi-database failover support
+     */
+    public static class MultiDbConfigOptions {
+
+        private List<DatabaseConfigOptions> databases;
+
+        private CircuitBreakerConfigOptions failureDetector;
+
+        private RetryConfigOptions commandRetry;
+
+        private Boolean failbackSupported;
+
+        private Integer failbackCheckInterval;
+
+        private Integer gracePeriod;
+
+        private Boolean fastFailover;
+
+        private Boolean retryOnFailover;
+
+        public List<DatabaseConfigOptions> getDatabases() {
+            return databases;
+        }
+
+        public void setDatabases(List<DatabaseConfigOptions> databases) {
+            this.databases = databases;
+        }
+
+        public CircuitBreakerConfigOptions getFailureDetector() {
+            return failureDetector;
+        }
+
+        public void setFailureDetector(CircuitBreakerConfigOptions failureDetector) {
+            this.failureDetector = failureDetector;
+        }
+
+        public RetryConfigOptions getCommandRetry() {
+            return commandRetry;
+        }
+
+        public void setCommandRetry(RetryConfigOptions commandRetry) {
+            this.commandRetry = commandRetry;
+        }
+
+        public Boolean getFailbackSupported() {
+            return failbackSupported;
+        }
+
+        public void setFailbackSupported(Boolean failbackSupported) {
+            this.failbackSupported = failbackSupported;
+        }
+
+        public Integer getFailbackCheckInterval() {
+            return failbackCheckInterval;
+        }
+
+        public void setFailbackCheckInterval(Integer failbackCheckInterval) {
+            this.failbackCheckInterval = failbackCheckInterval;
+        }
+
+        public Integer getGracePeriod() {
+            return gracePeriod;
+        }
+
+        public void setGracePeriod(Integer gracePeriod) {
+            this.gracePeriod = gracePeriod;
+        }
+
+        public Boolean getFastFailover() {
+            return fastFailover;
+        }
+
+        public void setFastFailover(Boolean fastFailover) {
+            this.fastFailover = fastFailover;
+        }
+
+        public Boolean getRetryOnFailover() {
+            return retryOnFailover;
+        }
+
+        public void setRetryOnFailover(Boolean retryOnFailover) {
+            this.retryOnFailover = retryOnFailover;
+        }
+
+        @Override
+        public String toString() {
+            return "MultiDbConfigOptions{" + "databases=" + databases + ", failureDetector=" + failureDetector
+                    + ", commandRetry=" + commandRetry + ", failbackSupported=" + failbackSupported + ", failbackCheckInterval="
+                    + failbackCheckInterval + ", gracePeriod=" + gracePeriod + ", fastFailover=" + fastFailover
+                    + ", retryOnFailover=" + retryOnFailover + '}';
+        }
+
+        public static class DatabaseConfigOptions {
+
+            private String endpoint;
+
+            private Float weight;
+
+            private String healthCheckType; // "ping" or "lagaware"
+
+            private HealthCheckConfigOptions healthCheckConfig;
+
+            private Boolean healthCheckEnabled;
+
+            public String getEndpoint() {
+                return endpoint;
+            }
+
+            public void setEndpoint(String endpoint) {
+                this.endpoint = endpoint;
+            }
+
+            public Float getWeight() {
+                return weight;
+            }
+
+            public void setWeight(Float weight) {
+                this.weight = weight;
+            }
+
+            public String getHealthCheckType() {
+                return healthCheckType;
+            }
+
+            public void setHealthCheckType(String healthCheckType) {
+                this.healthCheckType = healthCheckType;
+            }
+
+            public HealthCheckConfigOptions getHealthCheckConfig() {
+                return healthCheckConfig;
+            }
+
+            public void setHealthCheckConfig(HealthCheckConfigOptions healthCheckConfig) {
+                this.healthCheckConfig = healthCheckConfig;
+            }
+
+            public Boolean getHealthCheckEnabled() {
+                return healthCheckEnabled;
+            }
+
+            public void setHealthCheckEnabled(Boolean healthCheckEnabled) {
+                this.healthCheckEnabled = healthCheckEnabled;
+            }
+
+            @Override
+            public String toString() {
+                return "DatabaseConfigOptions{" + "endpoint='" + endpoint + '\'' + ", weight=" + weight + ", healthCheckType='"
+                        + healthCheckType + '\'' + ", healthCheckConfig=" + healthCheckConfig + ", healthCheckEnabled="
+                        + healthCheckEnabled + '}';
+            }
+
+        }
+
+        public static class CircuitBreakerConfigOptions {
+
+            private Integer slidingWindowSize;
+
+            private Integer thresholdMinNumberOfFailures;
+
+            private Float failureRateThreshold;
+
+            public Integer getSlidingWindowSize() {
+                return slidingWindowSize;
+            }
+
+            public void setSlidingWindowSize(Integer slidingWindowSize) {
+                this.slidingWindowSize = slidingWindowSize;
+            }
+
+            public Integer getThresholdMinNumberOfFailures() {
+                return thresholdMinNumberOfFailures;
+            }
+
+            public void setThresholdMinNumberOfFailures(Integer thresholdMinNumberOfFailures) {
+                this.thresholdMinNumberOfFailures = thresholdMinNumberOfFailures;
+            }
+
+            public Float getFailureRateThreshold() {
+                return failureRateThreshold;
+            }
+
+            public void setFailureRateThreshold(Float failureRateThreshold) {
+                this.failureRateThreshold = failureRateThreshold;
+            }
+
+            @Override
+            public String toString() {
+                return "CircuitBreakerConfigOptions{" + "slidingWindowSize=" + slidingWindowSize
+                        + ", thresholdMinNumberOfFailures=" + thresholdMinNumberOfFailures + ", failureRateThreshold="
+                        + failureRateThreshold + '}';
+            }
+
+        }
+
+        public static class RetryConfigOptions {
+
+            private Integer maxAttempts;
+
+            private Integer waitDuration;
+
+            private Integer exponentialBackoffMultiplier;
+
+            public Integer getMaxAttempts() {
+                return maxAttempts;
+            }
+
+            public void setMaxAttempts(Integer maxAttempts) {
+                this.maxAttempts = maxAttempts;
+            }
+
+            public Integer getWaitDuration() {
+                return waitDuration;
+            }
+
+            public void setWaitDuration(Integer waitDuration) {
+                this.waitDuration = waitDuration;
+            }
+
+            public Integer getExponentialBackoffMultiplier() {
+                return exponentialBackoffMultiplier;
+            }
+
+            public void setExponentialBackoffMultiplier(Integer exponentialBackoffMultiplier) {
+                this.exponentialBackoffMultiplier = exponentialBackoffMultiplier;
+            }
+
+            @Override
+            public String toString() {
+                return "RetryConfigOptions{" + "maxAttempts=" + maxAttempts + ", waitDuration=" + waitDuration
+                        + ", exponentialBackoffMultiplier=" + exponentialBackoffMultiplier + '}';
+            }
+
+        }
+
+        public static class HealthCheckConfigOptions {
+
+            private Duration interval;
+
+            private Duration timeout;
+
+            private Integer numProbes;
+
+            private String policy;
+
+            private Duration delayInBetweenProbes;
+
+            // LagAware specific options
+            private Long maxLag;
+
+            private String restEndpoint;
+
+            private String restUsername;
+
+            private String restPassword;
+
+            public Duration getInterval() {
+                return interval;
+            }
+
+            public void setInterval(Duration interval) {
+                this.interval = interval;
+            }
+
+            public Duration getTimeout() {
+                return timeout;
+            }
+
+            public void setTimeout(Duration timeout) {
+                this.timeout = timeout;
+            }
+
+            public Integer getNumProbes() {
+                return numProbes;
+            }
+
+            public void setNumProbes(Integer numProbes) {
+                this.numProbes = numProbes;
+            }
+
+            public String getPolicy() {
+                return policy;
+            }
+
+            public void setPolicy(String policy) {
+                this.policy = policy;
+            }
+
+            public Duration getDelayInBetweenProbes() {
+                return delayInBetweenProbes;
+            }
+
+            public void setDelayInBetweenProbes(Duration delayInBetweenProbes) {
+                this.delayInBetweenProbes = delayInBetweenProbes;
+            }
+
+            public Long getMaxLag() {
+                return maxLag;
+            }
+
+            public void setMaxLag(Long maxLag) {
+                this.maxLag = maxLag;
+            }
+
+            public String getRestEndpoint() {
+                return restEndpoint;
+            }
+
+            public void setRestEndpoint(String restEndpoint) {
+                this.restEndpoint = restEndpoint;
+            }
+
+            public String getRestUsername() {
+                return restUsername;
+            }
+
+            public void setRestUsername(String restUsername) {
+                this.restUsername = restUsername;
+            }
+
+            public String getRestPassword() {
+                return restPassword;
+            }
+
+            public void setRestPassword(String restPassword) {
+                this.restPassword = restPassword;
+            }
+
+            @Override
+            public String toString() {
+                return "HealthCheckConfigOptions{" + "interval=" + interval + ", timeout=" + timeout + ", numProbes="
+                        + numProbes + ", policy='" + policy + '\'' + ", delayInBetweenProbes=" + delayInBetweenProbes
+                        + ", maxLag=" + maxLag + ", restEndpoint='" + restEndpoint + '\'' + ", restUsername='" + restUsername
+                        + '\'' + '}';
+            }
+
+        }
+
+    }
+
+    /**
+     * SSL/TLS configuration for secure connections
+     */
+    public static class SslConfig {
+
+        private String truststorePath;
+
+        private String truststorePassword;
+
+        private String truststoreType = "JKS";
+
+        public String getTruststorePath() {
+            return truststorePath;
+        }
+
+        public void setTruststorePath(String truststorePath) {
+            this.truststorePath = truststorePath;
+        }
+
+        public String getTruststorePassword() {
+            return truststorePassword;
+        }
+
+        public void setTruststorePassword(String truststorePassword) {
+            this.truststorePassword = truststorePassword;
+        }
+
+        public String getTruststoreType() {
+            return truststoreType;
+        }
+
+        public void setTruststoreType(String truststoreType) {
+            this.truststoreType = truststoreType;
+        }
+
+        @Override
+        public String toString() {
+            return "SslConfig{" + "truststorePath='" + truststorePath + '\'' + ", truststorePassword='"
+                    + Optional.ofNullable(truststorePassword).map(p -> "*".repeat(p.length())).orElse("") + '\''
+                    + ", truststoreType='" + truststoreType + '\'' + '}';
         }
 
     }
