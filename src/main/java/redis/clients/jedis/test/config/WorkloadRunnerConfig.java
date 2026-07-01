@@ -334,7 +334,7 @@ public class WorkloadRunnerConfig {
 
         private Boolean autoReconnect;
 
-        private MaintenanceEventsConfig maintenanceEventsConfig;
+        private MaintenanceNotificationsConfig maintenanceNotificationsConfig;
 
         private Boolean pingBeforeActivate;
 
@@ -361,12 +361,12 @@ public class WorkloadRunnerConfig {
             this.autoReconnect = autoReconnect;
         }
 
-        public MaintenanceEventsConfig getMaintenanceEventsConfig() {
-            return maintenanceEventsConfig;
+        public MaintenanceNotificationsConfig getMaintenanceNotificationsConfig() {
+            return maintenanceNotificationsConfig;
         }
 
-        public void setMaintenanceEventsConfig(MaintenanceEventsConfig maintenanceEventsConfig) {
-            this.maintenanceEventsConfig = maintenanceEventsConfig;
+        public void setMaintenanceNotificationsConfig(MaintenanceNotificationsConfig maintenanceNotificationsConfig) {
+            this.maintenanceNotificationsConfig = maintenanceNotificationsConfig;
         }
 
         public Boolean getPingBeforeActivate() {
@@ -435,10 +435,11 @@ public class WorkloadRunnerConfig {
 
         @Override
         public String toString() {
-            return "ClientOptionsConfig{" + "autoReconnect=" + autoReconnect + ", proactiveRebind=" + maintenanceEventsConfig
-                    + ", pingBeforeActivate=" + pingBeforeActivate + ", requestQueueSize=" + requestQueueSize
-                    + ", timeoutOptions=" + timeoutOptions + ", socketOptions=" + socketOptions + ", disconnectedBehavior='"
-                    + disconnectedBehavior + '\'' + ", reconnectOptions=" + reconnectOptions + ", pool=" + pool + '}';
+            return "ClientOptionsConfig{" + "autoReconnect=" + autoReconnect + ", maintenanceNotificationsConfig="
+                    + maintenanceNotificationsConfig + ", pingBeforeActivate=" + pingBeforeActivate + ", requestQueueSize="
+                    + requestQueueSize + ", timeoutOptions=" + timeoutOptions + ", socketOptions=" + socketOptions
+                    + ", disconnectedBehavior='" + disconnectedBehavior + '\'' + ", reconnectOptions=" + reconnectOptions
+                    + ", pool=" + pool + '}';
         }
 
         public static class PoolOptionsConfig {
@@ -715,26 +716,69 @@ public class WorkloadRunnerConfig {
 
     }
 
-    public static class MaintenanceEventsConfig {
+    public static class MaintenanceNotificationsConfig {
 
-        boolean enabled;
+        /** Maintenance notifications mode: matches {@code MaintenanceNotificationsConfig.Mode} (ENABLED, DISABLED, AUTO). */
+        private String mode;
 
-        String movingEndpointAddressType;
+        /** MOVING endpoint address type: matches {@code MaintenanceNotificationsConfig.EndpointType}. */
+        private String endpointType;
 
-        public boolean isEnabled() {
-            return enabled;
+        /** Upper bound on the relaxed-timeout window; null keeps the client default. */
+        private Duration relaxedWindowMaxDuration;
+
+        /** Per-command socket timeout (ms) during a relaxation window; null keeps the client default. */
+        private Integer relaxedSocketTimeoutMillis;
+
+        /** Blocking-command timeout (ms) during a relaxation window; null keeps the client default. */
+        private Integer relaxedBlockingSocketTimeoutMillis;
+
+        public String getMode() {
+            return mode;
         }
 
-        public void setEnabled(boolean enabled) {
-            this.enabled = enabled;
+        public void setMode(String mode) {
+            this.mode = mode;
         }
 
-        public String getMovingEndpointAddressType() {
-            return movingEndpointAddressType;
+        public String getEndpointType() {
+            return endpointType;
         }
 
-        public void setMovingEndpointAddressType(String movingEndpointAddressType) {
-            this.movingEndpointAddressType = movingEndpointAddressType;
+        public void setEndpointType(String endpointType) {
+            this.endpointType = endpointType;
+        }
+
+        public Duration getRelaxedWindowMaxDuration() {
+            return relaxedWindowMaxDuration;
+        }
+
+        public void setRelaxedWindowMaxDuration(Duration relaxedWindowMaxDuration) {
+            this.relaxedWindowMaxDuration = relaxedWindowMaxDuration;
+        }
+
+        public Integer getRelaxedSocketTimeoutMillis() {
+            return relaxedSocketTimeoutMillis;
+        }
+
+        public void setRelaxedSocketTimeoutMillis(Integer relaxedSocketTimeoutMillis) {
+            this.relaxedSocketTimeoutMillis = relaxedSocketTimeoutMillis;
+        }
+
+        public Integer getRelaxedBlockingSocketTimeoutMillis() {
+            return relaxedBlockingSocketTimeoutMillis;
+        }
+
+        public void setRelaxedBlockingSocketTimeoutMillis(Integer relaxedBlockingSocketTimeoutMillis) {
+            this.relaxedBlockingSocketTimeoutMillis = relaxedBlockingSocketTimeoutMillis;
+        }
+
+        @Override
+        public String toString() {
+            return "MaintenanceNotificationsConfig{mode=" + mode + ", endpointType=" + endpointType
+                    + ", relaxedWindowMaxDuration=" + relaxedWindowMaxDuration + ", relaxedSocketTimeoutMillis="
+                    + relaxedSocketTimeoutMillis + ", relaxedBlockingSocketTimeoutMillis=" + relaxedBlockingSocketTimeoutMillis
+                    + '}';
         }
 
     }
