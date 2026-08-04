@@ -28,6 +28,12 @@ runner:
 
 
   clientOptions: # Jedis connection-level options applied via JedisPooled.builder()
+    #maintenanceNotificationsConfig:
+    #  mode: AUTO                          # ENABLED | DISABLED | AUTO (MaintenanceNotificationsConfig.Mode)
+    #  endpointType: EXTERNAL_IP           # INTERNAL_IP | INTERNAL_FQDN | EXTERNAL_IP | EXTERNAL_FQDN (EndpointType)
+    #  relaxedWindowMaxDuration: PT60S     # Upper bound on the relaxed-timeout window
+    #  relaxedSocketTimeoutMillis: 10000   # Per-command socket timeout during relaxation
+    #  relaxedBlockingSocketTimeoutMillis: -1  # Blocking-command timeout during relaxation (-1 = inherit)
     timeoutOptions:
       fixedTimeout: PT2S           # Socket/read timeout
       #blockingSocketTimeout: PT5S  # Timeout for blocking operations

@@ -8,9 +8,10 @@ import redis.clients.jedis.test.workloads.JedisRedisCommandsWorkload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import redis.clients.jedis.DefaultJedisClientConfig;
+import redis.clients.jedis.MaintenanceNotificationsConfig;
 import redis.clients.jedis.UnifiedJedis;
 import redis.clients.jedis.JedisClientConfig;
-import redis.clients.jedis.JedisPooled;
+import redis.clients.jedis.RedisClient;
 import redis.clients.jedis.Connection;
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 import redis.clients.jedis.util.JedisURIHelper;
@@ -90,9 +91,9 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
         List<CompletableFuture<?>> futures = new ArrayList<>();
         WorkloadConfig workloadConfig = config.getTest().getWorkload();
 
-        for (UnifiedJedis conn : clients) {
+        for (UnifiedJedis client : clients) {
             for (int j = 0; j < config.getTest().getThreadsPerConnection(); j++) {
-                BaseWorkload workload = createWorkload(conn, workloadConfig);
+                BaseWorkload workload = createWorkload(client, workloadConfig);
                 workload.metricsReporter(metricsReporter);
                 futures.add(submit(workload, workloadConfig));
             }
@@ -101,10 +102,10 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
         return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]));
     }
 
-    private BaseWorkload createWorkload(UnifiedJedis conn, WorkloadConfig config) {
+    private BaseWorkload createWorkload(UnifiedJedis client, WorkloadConfig config) {
         CommonWorkloadOptions options = DefaultWorkloadOptions.create(config.getOptions());
         return switch (config.getType()) {
-            case "redis_commands" -> new JedisRedisCommandsWorkload(conn, options);
+            case "redis_commands" -> new JedisRedisCommandsWorkload(client, options);
             default -> throw new IllegalArgumentException(
                     "Invalid workload specified for Jedis standalone mode: " + config.getType());
         };
@@ -209,8 +210,47 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
         }
 
         // Use the JedisPooled builder pattern
-        return JedisPooled.builder().hostAndPort(JedisURIHelper.getHostAndPort(target)).clientConfig(clientCfg)
-                .poolConfig(poolCfg).build();
+        RedisClient.Builder clientBuilder = RedisClient.builder();
+
+        clientBuilder.hostAndPort(JedisURIHelper.getHostAndPort(target)).clientConfig(clientCfg).poolConfig(poolCfg);
+
+        if (co != null && co.getMaintenanceNotificationsConfig() != null) {
+            clientBuilder.maintenanceNotifications(toMaintenanceNotificationsConfig(co.getMaintenanceNotificationsConfig()));
+        }
+
+        RedisClient client = clientBuilder.build();
+        try {
+            client.getPool().preparePool();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to prepare pool", e);
+        }
+        return client;
+    }
+
+    /**
+     * Converts the runner's YAML-backed maintenance settings into the Jedis client configuration. The {@code mode} and
+     * {@code endpointType} strings must match {@link MaintenanceNotificationsConfig.Mode} and
+     * {@link MaintenanceNotificationsConfig.EndpointType} constant names; unset values keep the builder defaults.
+     */
+    private static MaintenanceNotificationsConfig toMaintenanceNotificationsConfig(
+            WorkloadRunnerConfig.MaintenanceNotificationsConfig src) {
+        MaintenanceNotificationsConfig.Builder builder = MaintenanceNotificationsConfig.builder();
+        if (src.getMode() != null) {
+            builder.mode(MaintenanceNotificationsConfig.Mode.valueOf(src.getMode()));
+        }
+        if (src.getEndpointType() != null) {
+            builder.endpointType(MaintenanceNotificationsConfig.EndpointType.valueOf(src.getEndpointType()));
+        }
+        if (src.getRelaxedWindowMaxDuration() != null) {
+            builder.relaxedWindowMaxDuration(src.getRelaxedWindowMaxDuration());
+        }
+        if (src.getRelaxedSocketTimeoutMillis() != null) {
+            builder.relaxedTimeout(src.getRelaxedSocketTimeoutMillis());
+        }
+        if (src.getRelaxedBlockingSocketTimeoutMillis() != null) {
+            builder.relaxedBlockingTimeout(src.getRelaxedBlockingSocketTimeoutMillis());
+        }
+        return builder.build();
     }
 
     @Override
