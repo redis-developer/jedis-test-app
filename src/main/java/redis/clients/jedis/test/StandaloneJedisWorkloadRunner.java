@@ -91,9 +91,9 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
         List<CompletableFuture<?>> futures = new ArrayList<>();
         WorkloadConfig workloadConfig = config.getTest().getWorkload();
 
-        for (UnifiedJedis conn : clients) {
+        for (UnifiedJedis client : clients) {
             for (int j = 0; j < config.getTest().getThreadsPerConnection(); j++) {
-                BaseWorkload workload = createWorkload(conn, workloadConfig);
+                BaseWorkload workload = createWorkload(client, workloadConfig);
                 workload.metricsReporter(metricsReporter);
                 futures.add(submit(workload, workloadConfig));
             }
@@ -102,10 +102,10 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
         return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]));
     }
 
-    private BaseWorkload createWorkload(UnifiedJedis conn, WorkloadConfig config) {
+    private BaseWorkload createWorkload(UnifiedJedis client, WorkloadConfig config) {
         CommonWorkloadOptions options = DefaultWorkloadOptions.create(config.getOptions());
         return switch (config.getType()) {
-            case "redis_commands" -> new JedisRedisCommandsWorkload(conn, options);
+            case "redis_commands" -> new JedisRedisCommandsWorkload(client, options);
             default -> throw new IllegalArgumentException(
                     "Invalid workload specified for Jedis standalone mode: " + config.getType());
         };
@@ -218,7 +218,13 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
             clientBuilder.maintenanceNotifications(toMaintenanceNotificationsConfig(co.getMaintenanceNotificationsConfig()));
         }
 
-        return clientBuilder.build();
+        RedisClient client = clientBuilder.build();
+        try {
+            client.getPool().preparePool();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to prepare pool", e);
+        }
+        return client;
     }
 
     /**
@@ -239,10 +245,10 @@ public class StandaloneJedisWorkloadRunner implements JedisRunner {
             builder.relaxedWindowMaxDuration(src.getRelaxedWindowMaxDuration());
         }
         if (src.getRelaxedSocketTimeoutMillis() != null) {
-            builder.relaxedSocketTimeoutMillis(src.getRelaxedSocketTimeoutMillis());
+            builder.relaxedTimeout(src.getRelaxedSocketTimeoutMillis());
         }
         if (src.getRelaxedBlockingSocketTimeoutMillis() != null) {
-            builder.relaxedBlockingSocketTimeoutMillis(src.getRelaxedBlockingSocketTimeoutMillis());
+            builder.relaxedBlockingTimeout(src.getRelaxedBlockingSocketTimeoutMillis());
         }
         return builder.build();
     }

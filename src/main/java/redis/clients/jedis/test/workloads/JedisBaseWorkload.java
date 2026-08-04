@@ -47,8 +47,11 @@ public abstract class JedisBaseWorkload extends BaseWorkload {
             metricsReporter.recordCommandLatency(cmdKeyOk(commandName), sample);
             return result;
         } catch (RuntimeException ex) {
+            log.error(commandName + " failed!", ex);
             metricsReporter.incrementCommandError(commandName);
             metricsReporter.recordCommandLatency(cmdKeyError(commandName, ex), sample);
+        } catch (Throwable e) {
+            log.error(commandName + " failed!", e);
         }
         return null;
     }
